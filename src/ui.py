@@ -45,6 +45,9 @@ class LocalOCRApp(Tk):
         self.btn_start = ctk.CTkButton(self.top_frame, text="Lancer l'OCR", command=self.start_ocr, state="disabled")
         self.btn_start.grid(row=0, column=3, padx=10, pady=10)
         
+        self.btn_cancel = ctk.CTkButton(self.top_frame, text="Arrêter", command=self.cancel_ocr, state="disabled", fg_color="red", hover_color="darkred")
+        self.btn_cancel.grid(row=0, column=4, padx=10, pady=10)
+        
         self.btn_check_lmstudio = ctk.CTkButton(self.top_frame, text="Vérifier LMStudio", command=self.check_lmstudio)
         self.btn_check_lmstudio.grid(row=1, column=0, columnspan=2, padx=10, pady=10)
         
@@ -197,6 +200,10 @@ class LocalOCRApp(Tk):
         self.btn_select_dir.configure(state="disabled")
         self.btn_export.configure(state="disabled")
         self.btn_check_lmstudio.configure(state="disabled")
+        
+        # Activer le bouton d'annulation
+        self.btn_cancel.configure(state="normal")
+        
         self.txt_result.delete("0.0", "end")
         self.progress_bar.set(0)
         
@@ -205,6 +212,10 @@ class LocalOCRApp(Tk):
             selected_model = None
             
         self.orchestrator.process_pdf_async(self.selected_path, selected_model)
+
+    def cancel_ocr(self):
+        self.btn_cancel.configure(state="disabled")
+        self.orchestrator.cancel_processing()
 
     def log_message(self, message):
         def append_log():
@@ -225,6 +236,8 @@ class LocalOCRApp(Tk):
             self.btn_select_file.configure(state="normal")
             self.btn_select_dir.configure(state="normal")
             self.btn_check_lmstudio.configure(state="normal")
+            self.btn_cancel.configure(state="disabled")
+            
             if success:
                 self.current_results = results_dict
                 self.txt_result.delete("0.0", "end")

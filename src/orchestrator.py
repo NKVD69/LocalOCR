@@ -19,6 +19,13 @@ class Orchestrator:
         self.on_complete = on_complete_callback if on_complete_callback else lambda s, r: print("Done:", r)
         
         self.is_processing = False
+        self.is_cancelled = False
+
+    def cancel_processing(self):
+        """Request the orchestrator to stop current processing."""
+        if self.is_processing:
+            self.is_cancelled = True
+            self.log("⚠️ Demande d'annulation envoyée. Arrêt en cours...")
 
     def get_available_models(self):
         """Returns a list of available models from LMStudio."""
@@ -32,6 +39,7 @@ class Orchestrator:
             return
             
         self.is_processing = True
+        self.is_cancelled = False
         
         # Run in a background thread to keep UI responsive
         thread = threading.Thread(target=self._process_workflow, args=(target_path, model_name))
@@ -72,6 +80,9 @@ class Orchestrator:
             total_pdfs = len(pdf_files)
             
             for pdf_idx, pdf_path in enumerate(pdf_files):
+                if self.is_cancelled:
+                    break
+                    
                 self.log(f"📄 Traitement [{pdf_idx+1}/{total_pdfs}] : {os.path.basename(pdf_path)}...")
                 images = self.pdf_processor.extract_images_from_pdf(pdf_path)
                 total_pages = len(images)
@@ -83,6 +94,10 @@ class Orchestrator:
                     
                 extracted_text_chunks = []
                 for idx, img in enumerate(images):
+                    if self.is_cancelled:
+                        self.log("🚫 Annulé par l'utilisateur.")
+                        break
+                        
                     page_num = idx + 1
                     self.log(f"⏳ Page {page_num}/{total_pages} en cours d'analyse...")
                     
@@ -94,9 +109,13 @@ class Orchestrator:
                     
                 results[pdf_path] = "\n".join(extracted_text_chunks)
 
-            self.update_progress(100, 100, text="Terminé")
-            self.log("🎉 Extraction terminée avec succès !")
-            self.on_complete(True, results)
+            if self.is_cancelled:
+                self.log("❌ Traitement interrompu.")
+                self.on_complete(False, {})
+            else:
+                self.update_progress(100, 100, text="Terminé")
+                self.log("🎉 Extraction terminée avec succès !")
+                self.on_complete(True, results)
 
         except Exception as e:
             self.log(f"❌ Erreur critique lors du traitement : {e}")

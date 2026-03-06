@@ -1,0 +1,10 @@
+PyMuPDF
+openai
+customtkinter
+Pillow
+requests
+python-docx
+reportlab
+markdown
+htmldocx
+xhtml2pdf
